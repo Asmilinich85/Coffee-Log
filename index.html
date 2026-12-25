@@ -1,0 +1,1920 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Barista Dial-In Console & Coffee Calculator</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Configure custom warm espresso & cream theme -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            latte: {
+              50: '#FAF9F6',
+              100: '#F4F1EA',
+              200: '#E8E2D5',
+              300: '#D6CCB8',
+              400: '#C0B298',
+            },
+            crema: {
+              50: '#FCF6EE',
+              100: '#F7E9D6',
+              200: '#EDD0AA',
+              300: '#E0B278',
+              400: '#D3974F',
+              500: '#C4813F',
+              600: '#A6652A',
+              700: '#824C20',
+            },
+            espresso: {
+              500: '#7C6556',
+              600: '#644F42',
+              700: '#4F3D32',
+              800: '#392B23',
+              900: '#271D17',
+              950: '#1A130F',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Touch-friendly Range Slider Styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      background: #E8E2D5;
+      outline: none;
+      touch-action: manipulation;
+    }
+    .dark input[type="range"] {
+      background: #4F3D32;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #C4813F;
+      border: 2px solid #FAF9F6;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+      background: #A6652A;
+    }
+    .dark input[type="range"]::-webkit-slider-thumb {
+      border-color: #1A130F;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #C4813F;
+      border: 2px solid #FAF9F6;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
+    /* Hide scrollbar on horizontal strip while preserving swipe */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .card-transition {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+</head>
+<body class="bg-latte-50 dark:bg-espresso-950 text-espresso-900 dark:text-latte-100 min-h-screen overflow-x-hidden transition-colors duration-300 font-sans antialiased">
+
+  <!-- Toast Notification Container -->
+  <div id="toast" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none flex justify-center sm:justify-end">
+    <div class="bg-espresso-900 dark:bg-crema-500 text-latte-50 px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-sm font-medium border border-espresso-700 dark:border-crema-400">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-crema-400 dark:text-espresso-950 flex-shrink-0"></i>
+      <span id="toast-msg">Saved!</span>
+    </div>
+  </div>
+
+  <!-- Compact Sticky Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-latte-50/95 dark:bg-espresso-950/95 backdrop-blur-md border-b border-latte-200 dark:border-espresso-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 flex-shrink-0 rounded-xl bg-gradient-to-br from-crema-500 to-espresso-800 flex items-center justify-center shadow-sm">
+          <i data-lucide="coffee" class="w-4 h-4 text-crema-50"></i>
+        </div>
+        <div class="hidden sm:block truncate">
+          <h1 class="text-sm font-bold tracking-tight text-espresso-900 dark:text-latte-50 leading-none">Dial-In Console</h1>
+          <p class="text-[10px] font-medium text-espresso-600 dark:text-crema-300 mt-0.5 tracking-wide uppercase">Barista Calculator</p>
+        </div>
+      </div>
+
+      <!-- Top-Level Navigation Tabs -->
+      <nav class="flex items-center bg-latte-200/70 dark:bg-espresso-900 p-1 rounded-xl border border-latte-300/60 dark:border-espresso-800">
+        <button id="tab-btn-calc" onclick="switchTab('calculator')" class="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-crema-500 text-espresso-900 dark:text-white shadow-sm">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+          <span>Calculator</span>
+        </button>
+        <button id="tab-btn-log" onclick="switchTab('log')" class="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-espresso-600 dark:text-latte-300 hover:text-espresso-900 dark:hover:text-white">
+          <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
+          <span class="hidden xs:inline">Brew Log</span>
+          <span class="xs:hidden">Log</span>
+          <span id="log-count-badge" class="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-crema-100 dark:bg-espresso-800 text-crema-700 dark:text-crema-300">0</span>
+        </button>
+      </nav>
+
+      <!-- Right Action Buttons -->
+      <div class="flex items-center gap-1.5 flex-shrink-0">
+        <button onclick="openLockerModal()" aria-label="Equipment Locker" class="flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold bg-espresso-900 dark:bg-espresso-800 text-crema-50 hover:bg-espresso-800 dark:hover:bg-espresso-700 border border-espresso-700 transition-colors shadow-sm">
+          <i data-lucide="wrench" class="w-4 h-4 sm:w-3.5 sm:h-3.5 text-crema-400"></i>
+          <span class="hidden md:inline">Equipment</span>
+        </button>
+        <button onclick="toggleDarkMode()" aria-label="Toggle theme" class="p-2 rounded-lg bg-latte-200/70 dark:bg-espresso-800 text-espresso-700 dark:text-crema-300 hover:bg-latte-200 dark:hover:bg-espresso-700 border border-latte-300/60 dark:border-espresso-700 transition-colors">
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-12">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: CALCULATOR VIEW                                    -->
+    <!-- ========================================================= -->
+    <div id="view-calculator" class="space-y-5 sm:space-y-6">
+
+      <!-- 1. Brew Method Selector -->
+      <section>
+        <div class="flex items-center justify-between mb-1.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-widest text-espresso-600 dark:text-crema-300">1. Select Brew Method</h2>
+          <span id="method-badge" class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-crema-100 dark:bg-espresso-800 text-crema-700 dark:text-crema-300 border border-crema-200 dark:border-espresso-700"></span>
+        </div>
+        <div id="brew-methods-grid" class="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- Main Split Console -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+
+        <!-- Left Controls Column -->
+        <div class="lg:col-span-5 space-y-4 sm:space-y-5">
+
+          <!-- 2. Roast Level Toggle -->
+          <div class="bg-white dark:bg-espresso-900 rounded-2xl p-4 sm:p-5 border border-latte-200 dark:border-espresso-800 shadow-sm">
+            <div class="flex items-center justify-between mb-3 gap-2">
+              <h2 class="text-[11px] font-bold uppercase tracking-widest text-espresso-600 dark:text-crema-300">2. Roast Profile</h2>
+              <span id="roast-note" class="text-[10px] font-medium text-crema-600 dark:text-crema-400 text-right"></span>
+            </div>
+            <div class="grid grid-cols-3 gap-2" id="roast-selector">
+              <button onclick="setRoast('light')" data-roast="light" class="roast-btn card-transition p-2.5 rounded-xl border text-left flex flex-col gap-1">
+                <div class="flex items-center justify-between w-full">
+                  <span class="w-3.5 h-3.5 rounded-full bg-[#C68E53] border border-black/10 shadow-inner"></span>
+                  <span class="text-[9px] font-mono opacity-75">96-100°C</span>
+                </div>
+                <span class="font-semibold text-xs sm:text-sm">Light</span>
+                <span class="text-[9px] leading-tight opacity-75">Dense • Finer</span>
+              </button>
+              <button onclick="setRoast('medium')" data-roast="medium" class="roast-btn card-transition p-2.5 rounded-xl border text-left flex flex-col gap-1">
+                <div class="flex items-center justify-between w-full">
+                  <span class="w-3.5 h-3.5 rounded-full bg-[#7A4A27] border border-black/10 shadow-inner"></span>
+                  <span class="text-[9px] font-mono opacity-75">92-95°C</span>
+                </div>
+                <span class="font-semibold text-xs sm:text-sm">Medium</span>
+                <span class="text-[9px] leading-tight opacity-75">Balanced • Mid</span>
+              </button>
+              <button onclick="setRoast('dark')" data-roast="dark" class="roast-btn card-transition p-2.5 rounded-xl border text-left flex flex-col gap-1">
+                <div class="flex items-center justify-between w-full">
+                  <span class="w-3.5 h-3.5 rounded-full bg-[#3A2318] border border-black/10 shadow-inner"></span>
+                  <span class="text-[9px] font-mono opacity-75">85-90°C</span>
+                </div>
+                <span class="font-semibold text-xs sm:text-sm">Dark</span>
+                <span class="text-[9px] leading-tight opacity-75">Porous • Coarser</span>
+              </button>
+            </div>
+            <p id="roast-science-desc" class="mt-3 text-[11px] text-espresso-600 dark:text-latte-300 bg-latte-50 dark:bg-espresso-950/60 p-2.5 rounded-lg border border-latte-200/70 dark:border-espresso-800 leading-relaxed"></p>
+          </div>
+
+          <!-- 3. Calculation Controls -->
+          <div class="bg-white dark:bg-espresso-900 rounded-2xl p-4 sm:p-5 border border-latte-200 dark:border-espresso-800 shadow-sm space-y-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h2 class="text-[11px] font-bold uppercase tracking-widest text-espresso-600 dark:text-crema-300">3. Brew Scale & Units</h2>
+              <div class="flex items-center gap-1.5">
+                <!-- Metric / Imperial Toggle -->
+                <div class="flex bg-latte-100 dark:bg-espresso-800 p-0.5 rounded-lg text-[10px] font-semibold">
+                  <button id="unit-metric" onclick="setUnit('metric')" class="px-2 py-1 rounded-md transition-all bg-white dark:bg-crema-500 text-espresso-900 dark:text-white shadow-sm">g / °C</button>
+                  <button id="unit-imperial" onclick="setUnit('imperial')" class="px-2 py-1 rounded-md transition-all text-espresso-600 dark:text-latte-300">oz / °F</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- By Water vs By Coffee -->
+            <div class="grid grid-cols-2 bg-latte-100 dark:bg-espresso-800 p-1 rounded-xl text-xs font-semibold">
+              <button id="mode-water" onclick="setCalcMode('water')" class="py-1.5 rounded-lg bg-white dark:bg-crema-500 text-espresso-900 dark:text-white shadow-sm transition-all">By Water Weight</button>
+              <button id="mode-coffee" onclick="setCalcMode('coffee')" class="py-1.5 rounded-lg text-espresso-600 dark:text-latte-300 transition-all">By Coffee Dose</button>
+            </div>
+
+            <!-- Amount Slider -->
+            <div class="space-y-2 pt-1">
+              <div class="flex justify-between items-baseline">
+                <label id="amount-label" for="amount-slider" class="text-xs font-semibold text-espresso-700 dark:text-latte-200">Target Water Weight</label>
+                <span id="amount-display" class="text-base font-mono font-bold text-crema-600 dark:text-crema-400">250 g</span>
+              </div>
+              <input id="amount-slider" type="range" min="150" max="1500" step="10" value="250" oninput="onAmountSlider(this.value)" class="w-full" />
+              <div class="flex justify-between text-[10px] font-mono text-espresso-500 dark:text-latte-400">
+                <span id="amount-min">150 g</span>
+                <span id="amount-max">1500 g</span>
+              </div>
+            </div>
+
+            <!-- Ratio Override Slider -->
+            <div class="space-y-2 pt-3 border-t border-latte-100 dark:border-espresso-800">
+              <div class="flex justify-between items-baseline">
+                <label for="ratio-slider" class="text-xs font-semibold text-espresso-700 dark:text-latte-200">Brew Ratio (Coffee : Water)</label>
+                <span id="ratio-display" class="text-sm font-mono font-bold text-espresso-900 dark:text-latte-50">1 : 16.0</span>
+              </div>
+              <input id="ratio-slider" type="range" min="1" max="20" step="0.5" value="16" oninput="onRatioSlider(this.value)" class="w-full" />
+              <div class="flex justify-between items-center text-[10px] text-espresso-500 dark:text-latte-400">
+                <span>Stronger</span>
+                <button onclick="resetRatio()" class="underline hover:text-crema-600 dark:hover:text-crema-400 font-medium">Reset to Recommended</button>
+                <span>Lighter</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Grinder Selection Dropdown -->
+          <div class="bg-white dark:bg-espresso-900 rounded-2xl p-4 sm:p-5 border border-latte-200 dark:border-espresso-800 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-[11px] font-bold uppercase tracking-widest text-espresso-600 dark:text-crema-300">4. Grinder Calibration</h2>
+              <span class="text-[10px] font-medium text-crema-600 dark:text-crema-400">True Zero Indexed</span>
+            </div>
+            <select id="grinder-select" onchange="selectGrinder(this.value)" class="w-full bg-latte-50 dark:bg-espresso-950 border border-latte-300 dark:border-espresso-700 rounded-xl px-3 py-2.5 text-sm font-medium text-espresso-900 dark:text-latte-50 focus:outline-none focus:ring-2 focus:ring-crema-500">
+              <!-- Populated by JS -->
+            </select>
+            <div class="bg-crema-50 dark:bg-espresso-950/70 border border-crema-200 dark:border-espresso-800 rounded-xl p-3 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-[10px] uppercase tracking-wider font-bold text-crema-700 dark:text-crema-400">Dial / Click Setting</p>
+                <p id="grinder-setting-text" class="text-base sm:text-lg font-mono font-bold text-espresso-900 dark:text-white mt-0.5 truncate">—</p>
+              </div>
+              <div class="text-right flex-shrink-0">
+                <p class="text-[10px] uppercase tracking-wider font-bold text-espresso-500 dark:text-latte-400">Burrs</p>
+                <p id="grinder-burr-text" class="text-xs font-medium text-espresso-700 dark:text-latte-200 mt-0.5">—</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. Machine / Brewer Selection Dropdown (Filtered by Brew Method) -->
+          <div class="bg-white dark:bg-espresso-900 rounded-2xl p-4 sm:p-5 border border-latte-200 dark:border-espresso-800 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-[11px] font-bold uppercase tracking-widest text-espresso-600 dark:text-crema-300">5. Machine / Brewer</h2>
+              <span id="machine-filter-badge" class="text-[10px] font-medium text-crema-600 dark:text-crema-400">Filtered by Method</span>
+            </div>
+            <select id="machine-select" onchange="selectMachine(this.value)" class="w-full bg-latte-50 dark:bg-espresso-950 border border-latte-300 dark:border-espresso-700 rounded-xl px-3 py-2.5 text-sm font-medium text-espresso-900 dark:text-latte-50 focus:outline-none focus:ring-2 focus:ring-crema-500">
+              <!-- Populated by JS -->
+            </select>
+            <p class="text-[10px] text-espresso-500 dark:text-latte-400">
+              Add or edit your own gear in the <button type="button" onclick="openLockerModal()" class="underline font-semibold text-crema-600 dark:text-crema-400 hover:text-crema-700">Equipment Locker</button> to pin it at the top.
+            </p>
+          </div>
+
+        </div>
+
+        <!-- Right Results Column -->
+        <div class="lg:col-span-7 space-y-4 sm:space-y-5">
+
+          <!-- Hero Recipe Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+            <div class="bg-white dark:bg-espresso-900 rounded-2xl p-3.5 sm:p-4 border border-latte-200 dark:border-espresso-800 shadow-sm">
+              <p class="text-[10px] uppercase tracking-wider font-bold text-espresso-500 dark:text-latte-400">Coffee Dose</p>
+              <p id="out-coffee" class="text-2xl sm:text-3xl font-mono font-extrabold text-espresso-900 dark:text-white mt-1">—</p>
+              <p id="out-coffee-sub" class="text-[11px] text-crema-600 dark:text-crema-400 font-medium mt-0.5">grams</p>
+            </div>
+            <div class="bg-white dark:bg-espresso-900 rounded-2xl p-3.5 sm:p-4 border border-latte-200 dark:border-espresso-800 shadow-sm">
+              <p class="text-[10px] uppercase tracking-wider font-bold text-espresso-500 dark:text-latte-400">Water Weight</p>
+              <p id="out-water" class="text-2xl sm:text-3xl font-mono font-extrabold text-espresso-900 dark:text-white mt-1">—</p>
+              <p id="out-water-sub" class="text-[11px] text-crema-600 dark:text-crema-400 font-medium mt-0.5">grams / ml</p>
+            </div>
+            <div class="bg-white dark:bg-espresso-900 rounded-2xl p-3.5 sm:p-4 border border-latte-200 dark:border-espresso-800 shadow-sm">
+              <p class="text-[10px] uppercase tracking-wider font-bold text-espresso-500 dark:text-latte-400">Ratio</p>
+              <p id="out-ratio" class="text-2xl sm:text-3xl font-mono font-extrabold text-espresso-900 dark:text-white mt-1">—</p>
+              <p class="text-[11px] text-crema-600 dark:text-crema-400 font-medium mt-0.5">dose : water</p>
+            </div>
+            <div class="bg-white dark:bg-espresso-900 rounded-2xl p-3.5 sm:p-4 border border-latte-200 dark:border-espresso-800 shadow-sm">
+              <p class="text-[10px] uppercase tracking-wider font-bold text-espresso-500 dark:text-latte-400">Target Temp</p>
+              <p id="out-temp" class="text-xl sm:text-2xl font-mono font-extrabold text-espresso-900 dark:text-white mt-1">—</p>
+              <p id="out-temp-sub" class="text-[11px] text-crema-600 dark:text-crema-400 font-medium mt-0.5">ideal range</p>
+            </div>
+            <div class="col-span-2 bg-white dark:bg-espresso-900 rounded-2xl p-3.5 sm:p-4 border border-crema-300 dark:border-crema-700/60 shadow-sm flex items-center justify-between gap-2">
+              <div>
+                <p class="text-[10px] uppercase tracking-wider font-bold text-crema-700 dark:text-crema-400">Grind Target & Setting</p>
+                <p id="out-grind" class="text-xl sm:text-2xl font-mono font-extrabold text-crema-600 dark:text-crema-400 mt-0.5">—</p>
+                <p id="out-grind-sub" class="text-[11px] text-espresso-600 dark:text-latte-300 font-medium mt-0.5">—</p>
+              </div>
+              <div class="text-right hidden sm:block">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-crema-100 dark:bg-espresso-800 text-crema-800 dark:text-crema-300 font-mono text-xs font-bold" id="out-grinder-pill">—</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Visual Particle Size Spectrum Bar -->
+          <div class="bg-white dark:bg-espresso-900 rounded-2xl p-4 sm:p-5 border border-latte-200 dark:border-espresso-800 shadow-sm">
+            <div class="flex items-center justify-between mb-3 gap-2">
+              <h3 class="text-[11px] font-bold uppercase tracking-widest text-espresso-600 dark:text-crema-300">Particle Size Spectrum</h3>
+              <span id="spectrum-label" class="text-[11px] font-mono font-semibold text-crema-600 dark:text-crema-400"></span>
+            </div>
+            <div class="relative h-7 rounded-full bg-gradient-to-r from-[#2D1B12] via-[#8E5629] to-[#E5C097] overflow-hidden shadow-inner border border-black/10">
+              <div id="spectrum-zone" class="absolute top-0 bottom-0 bg-white/40 dark:bg-white/30 border-x-2 border-white shadow-[0_0_12px_rgba(255,255,255,0.85)] transition-all duration-300"></div>
+            </div>
+            <div class="flex justify-between text-[10px] font-mono text-espresso-500 dark:text-latte-400 mt-2">
+              <span>100 µm<br><span class="font-sans">X-Fine</span></span>
+              <span class="hidden sm:inline text-center">300<br><span class="font-sans">Fine</span></span>
+              <span class="text-center">500<br><span class="font-sans">Med-Fine</span></span>
+              <span class="hidden sm:inline text-center">700<br><span class="font-sans">Medium</span></span>
+              <span class="text-center">900<br><span class="font-sans">Med-Coarse</span></span>
+              <span class="hidden sm:inline text-center">1100<br><span class="font-sans">Coarse</span></span>
+              <span class="text-right">1400 µm<br><span class="font-sans">X-Coarse</span></span>
+            </div>
+          </div>
+
+          <!-- Step-by-Step Brewing Protocol Card -->
+          <div class="bg-white dark:bg-espresso-900 rounded-2xl p-4 sm:p-5 border border-latte-200 dark:border-espresso-800 shadow-sm">
+            <div class="flex items-center justify-between mb-3.5 gap-2">
+              <h3 class="text-[11px] font-bold uppercase tracking-widest text-espresso-600 dark:text-crema-300">Step-by-Step Protocol</h3>
+              <span id="brew-time-badge" class="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-latte-100 dark:bg-espresso-800 text-espresso-700 dark:text-latte-200"></span>
+            </div>
+            <ol id="protocol-steps" class="space-y-2.5 text-xs sm:text-sm text-espresso-700 dark:text-latte-200">
+              <!-- Populated by JS -->
+            </ol>
+          </div>
+
+          <!-- Prominent CTA: Log This Brew -->
+          <button onclick="goToLogWithCurrentBrew()" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-crema-500 to-crema-600 hover:from-crema-600 hover:to-crema-700 text-white font-bold text-sm sm:text-base shadow-lg shadow-crema-500/20 flex items-center justify-center gap-2 transition-all active:scale-[0.99]">
+            <span>Log This Brew</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: BREW & TASTING LOG VIEW                            -->
+    <!-- ========================================================= -->
+    <div id="view-log" class="hidden space-y-5 sm:space-y-6">
+
+      <!-- Google Sheet Sync Banner / Card -->
+      <div class="bg-white dark:bg-espresso-900 rounded-2xl p-4 sm:p-5 border border-latte-200 dark:border-espresso-800 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="sheet" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+            <h2 class="text-xs font-bold uppercase tracking-widest text-espresso-700 dark:text-crema-200">Google Sheet Sync</h2>
+            <span id="sync-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">Local Only</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="exportCSV()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-latte-100 dark:bg-espresso-800 hover:bg-latte-200 dark:hover:bg-espresso-700 text-espresso-800 dark:text-latte-100 transition-colors">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              Export CSV
+            </button>
+            <button onclick="clearLogForm()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-latte-100 dark:bg-espresso-800 hover:bg-latte-200 dark:hover:bg-espresso-700 text-espresso-700 dark:text-latte-300 transition-colors">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              Clear Form
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="webhook-url" type="url" placeholder="Paste Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec)" class="flex-1 px-3 py-2 rounded-xl bg-latte-50 dark:bg-espresso-950 border border-latte-300 dark:border-espresso-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-crema-500" oninput="saveWebhookUrl(this.value)" />
+        </div>
+        <p class="text-[11px] text-espresso-500 dark:text-latte-400">Saved automatically in your browser. Every logged brew saves locally first, then POSTs to your Google Sheet if a URL is set.</p>
+      </div>
+
+      <!-- Log Entry Form Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+
+        <!-- Left: Captured Variables & Coffee Details -->
+        <div class="lg:col-span-6 space-y-5">
+
+          <!-- Auto-Captured Brew Variables -->
+          <div class="bg-white dark:bg-espresso-900 rounded-2xl p-4 sm:p-5 border border-latte-200 dark:border-espresso-800 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-[11px] font-bold uppercase tracking-widest text-espresso-600 dark:text-crema-300">Auto-Captured Brew Variables</h3>
+              <button onclick="syncFormFromCalculator(); showToast('Synced from Calculator!')" class="text-[11px] font-semibold text-crema-600 dark:text-crema-400 hover:underline flex items-center gap-1">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i> Refresh
+              </button>
+            </div>
+            <!-- Dropdown Selectors -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <label class="block text-[10px] font-bold text-espresso-500 dark:text-latte-400 mb-1">Brew Method</label>
+                <select id="log-method" onchange="populateLogMachineDropdown()" class="w-full px-2.5 py-2 rounded-lg bg-latte-50 dark:bg-espresso-950 border border-latte-200 dark:border-espresso-700 font-medium focus:outline-none focus:ring-2 focus:ring-crema-500"></select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-espresso-500 dark:text-latte-400 mb-1">Roast Level</label>
+                <select id="log-roast" class="w-full px-2.5 py-2 rounded-lg bg-latte-50 dark:bg-espresso-950 border border-latte-200 dark:border-espresso-700 font-medium focus:outline-none focus:ring-2 focus:ring-crema-500">
+                  <option value="Light">Light</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Dark">Dark</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-espresso-500 dark:text-latte-400 mb-1">Grinder</label>
+                <select id="log-grinder" onchange="syncLogGrinderSlider()" class="w-full px-2.5 py-2 rounded-lg bg-latte-50 dark:bg-espresso-950 border border-latte-200 dark:border-espresso-700 font-medium focus:outline-none focus:ring-2 focus:ring-crema-500"></select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-espresso-500 dark:text-latte-400 mb-1">Machine / Brewer</label>
+                <select id="log-machine" class="w-full px-2.5 py-2 rounded-lg bg-latte-50 dark:bg-espresso-950 border border-latte-200 dark:border-espresso-700 font-medium focus:outline-none focus:ring-2 focus:ring-crema-500"></select>
+              </div>
+            </div>
+
+            <!-- Single-Value Sliders for Grind Clicks/Dial, Temp, and Water -->
+            <div class="space-y-3 pt-2 border-t border-latte-100 dark:border-espresso-800">
+              <div class="space-y-1">
+                <div class="flex justify-between items-baseline text-xs">
+                  <label for="log-setting-slider" id="log-setting-label" class="font-semibold text-crema-700 dark:text-crema-400">Grinder Dial / Clicks</label>
+                  <span id="log-setting-val" class="font-mono font-bold text-espresso-900 dark:text-white">—</span>
+                </div>
+                <input id="log-setting-slider" type="range" min="1" max="11" step="0.1" value="7" oninput="onLogSettingSlider(this.value)" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between items-baseline text-xs">
+                  <label for="log-temp-slider" class="font-semibold text-espresso-700 dark:text-latte-200">Water Temp (°C)</label>
+                  <span id="log-temp-val" class="font-mono font-bold text-espresso-900 dark:text-white">94 °C</span>
+                </div>
+                <input id="log-temp-slider" type="range" min="20" max="100" step="1" value="94" oninput="document.getElementById('log-temp-val').textContent = this.value + ' °C'" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between items-baseline text-xs">
+                  <label for="log-water-slider" class="font-semibold text-espresso-700 dark:text-latte-200">Water Weight (g)</label>
+                  <span id="log-water-val" class="font-mono font-bold text-espresso-900 dark:text-white">250 g</span>
+                </div>
+                <input id="log-water-slider" type="range" min="20" max="1800" step="5" value="250" oninput="document.getElementById('log-water-val').textContent = this.value + ' g'" class="w-full" />
+              </div>
+            </div>
+
+            <!-- Exact Setting, Coffee Dose & Time -->
+            <div class="grid grid-cols-3 gap-2.5 text-xs pt-2 border-t border-latte-100 dark:border-espresso-800">
+              <div>
+                <label class="block text-[10px] font-bold text-crema-600 dark:text-crema-400 mb-1">Exact Setting</label>
+                <input id="log-setting" type="text" class="w-full px-2.5 py-2 rounded-lg bg-crema-50 dark:bg-espresso-950 border border-crema-300 dark:border-crema-700 font-mono font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-espresso-500 dark:text-latte-400 mb-1">Coffee (g)</label>
+                <input id="log-coffee" type="number" step="0.1" class="w-full px-2.5 py-2 rounded-lg bg-latte-50 dark:bg-espresso-950 border border-latte-200 dark:border-espresso-700 font-mono" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-espresso-500 dark:text-latte-400 mb-1">Target Time</label>
+                <input id="log-time" type="text" class="w-full px-2.5 py-2 rounded-lg bg-latte-50 dark:bg-espresso-950 border border-latte-200 dark:border-espresso-700 font-mono" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Coffee Details -->
+          <div class="bg-white dark:bg-espresso-900 rounded-2xl p-4 sm:p-5 border border-latte-200 dark:border-espresso-800 shadow-sm space-y-3">
+            <h3 class="text-[11px] font-bold uppercase tracking-widest text-espresso-600 dark:text-crema-300">Coffee Details</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold mb-1">Roaster / Bean Name</label>
+                <input id="log-bean" type="text" placeholder="e.g. Sey Ethiopia Worka" class="w-full px-3 py-2 rounded-xl bg-latte-50 dark:bg-espresso-950 border border-latte-300 dark:border-espresso-700 text-sm focus:outline-none focus:ring-2 focus:ring-crema-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Process</label>
+                <select id="log-process" class="w-full px-3 py-2 rounded-xl bg-latte-50 dark:bg-espresso-950 border border-latte-300 dark:border-espresso-700 text-sm focus:outline-none focus:ring-2 focus:ring-crema-500">
+                  <option value="Washed">Washed</option>
+                  <option value="Natural">Natural</option>
+                  <option value="Honey">Honey</option>
+                  <option value="Anaerobic">Anaerobic</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Dial-In Notes</label>
+              <textarea id="log-notes" rows="3" placeholder="e.g. Slightly sour, try 2 clicks finer next time. Lovely jasmine aroma." class="w-full px-3 py-2 rounded-xl bg-latte-50 dark:bg-espresso-950 border border-latte-300 dark:border-espresso-700 text-sm focus:outline-none focus:ring-2 focus:ring-crema-500"></textarea>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right: 5-Variable Sensory Scorecard -->
+        <div class="lg:col-span-6 space-y-5">
+          <div class="bg-white dark:bg-espresso-900 rounded-2xl p-4 sm:p-5 border border-latte-200 dark:border-espresso-800 shadow-sm space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-[11px] font-bold uppercase tracking-widest text-espresso-600 dark:text-crema-300">5-Variable Sensory Scorecard</h3>
+                <p class="text-[11px] text-espresso-500 dark:text-latte-400">Rate from 1.0 to 5.0 (in 0.5 steps)</p>
+              </div>
+              <div class="px-3 py-1.5 rounded-xl bg-crema-100 dark:bg-espresso-800 border border-crema-200 dark:border-espresso-700 text-center">
+                <p class="text-[9px] uppercase tracking-wider font-bold text-crema-700 dark:text-crema-400">Overall</p>
+                <p id="overall-score-display" class="text-lg font-mono font-extrabold text-espresso-900 dark:text-white leading-tight">3.5 / 5.0</p>
+              </div>
+            </div>
+
+            <!-- Sliders -->
+            <div class="space-y-3.5" id="sensory-sliders">
+              <!-- Acidity -->
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <span class="font-semibold">Acidity <span class="text-[10px] font-normal text-espresso-500 dark:text-latte-400">(brightness, crispness)</span></span>
+                  <span id="val-acidity" class="font-mono font-bold text-crema-600 dark:text-crema-400">3.5</span>
+                </div>
+                <input id="score-acidity" type="range" min="1" max="5" step="0.5" value="3.5" oninput="updateSensoryUI()" class="w-full" />
+              </div>
+              <!-- Body -->
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <span class="font-semibold">Body / Mouthfeel <span class="text-[10px] font-normal text-espresso-500 dark:text-latte-400">(weight, texture)</span></span>
+                  <span id="val-body" class="font-mono font-bold text-crema-600 dark:text-crema-400">3.5</span>
+                </div>
+                <input id="score-body" type="range" min="1" max="5" step="0.5" value="3.5" oninput="updateSensoryUI()" class="w-full" />
+              </div>
+              <!-- Sweetness -->
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <span class="font-semibold">Sweetness <span class="text-[10px] font-normal text-espresso-500 dark:text-latte-400">(sugar, caramel, fruit)</span></span>
+                  <span id="val-sweetness" class="font-mono font-bold text-crema-600 dark:text-crema-400">3.5</span>
+                </div>
+                <input id="score-sweetness" type="range" min="1" max="5" step="0.5" value="3.5" oninput="updateSensoryUI()" class="w-full" />
+              </div>
+              <!-- Flavor / Aroma -->
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <span class="font-semibold">Flavor / Aroma <span class="text-[10px] font-normal text-espresso-500 dark:text-latte-400">(clarity & tasting notes)</span></span>
+                  <span id="val-flavor" class="font-mono font-bold text-crema-600 dark:text-crema-400">3.5</span>
+                </div>
+                <input id="score-flavor" type="range" min="1" max="5" step="0.5" value="3.5" oninput="updateSensoryUI()" class="w-full" />
+              </div>
+              <!-- Finish -->
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <span class="font-semibold">Finish <span class="text-[10px] font-normal text-espresso-500 dark:text-latte-400">(aftertaste duration)</span></span>
+                  <span id="val-finish" class="font-mono font-bold text-crema-600 dark:text-crema-400">3.5</span>
+                </div>
+                <input id="score-finish" type="range" min="1" max="5" step="0.5" value="3.5" oninput="updateSensoryUI()" class="w-full" />
+              </div>
+            </div>
+
+            <!-- Live Horizontal Bar Visual -->
+            <div class="pt-3 border-t border-latte-100 dark:border-espresso-800 space-y-2">
+              <div class="flex items-center gap-2 text-[10px]">
+                <span class="w-16 font-semibold text-espresso-600 dark:text-latte-300">Acidity</span>
+                <div class="flex-1 h-2 bg-latte-100 dark:bg-espresso-800 rounded-full overflow-hidden"><div id="bar-acidity" class="h-full bg-crema-500 rounded-full transition-all duration-200" style="width:70%"></div></div>
+              </div>
+              <div class="flex items-center gap-2 text-[10px]">
+                <span class="w-16 font-semibold text-espresso-600 dark:text-latte-300">Body</span>
+                <div class="flex-1 h-2 bg-latte-100 dark:bg-espresso-800 rounded-full overflow-hidden"><div id="bar-body" class="h-full bg-crema-500 rounded-full transition-all duration-200" style="width:70%"></div></div>
+              </div>
+              <div class="flex items-center gap-2 text-[10px]">
+                <span class="w-16 font-semibold text-espresso-600 dark:text-latte-300">Sweetness</span>
+                <div class="flex-1 h-2 bg-latte-100 dark:bg-espresso-800 rounded-full overflow-hidden"><div id="bar-sweetness" class="h-full bg-crema-500 rounded-full transition-all duration-200" style="width:70%"></div></div>
+              </div>
+              <div class="flex items-center gap-2 text-[10px]">
+                <span class="w-16 font-semibold text-espresso-600 dark:text-latte-300">Flavor</span>
+                <div class="flex-1 h-2 bg-latte-100 dark:bg-espresso-800 rounded-full overflow-hidden"><div id="bar-flavor" class="h-full bg-crema-500 rounded-full transition-all duration-200" style="width:70%"></div></div>
+              </div>
+              <div class="flex items-center gap-2 text-[10px]">
+                <span class="w-16 font-semibold text-espresso-600 dark:text-latte-300">Finish</span>
+                <div class="flex-1 h-2 bg-latte-100 dark:bg-espresso-800 rounded-full overflow-hidden"><div id="bar-finish" class="h-full bg-crema-500 rounded-full transition-all duration-200" style="width:70%"></div></div>
+              </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button id="submit-log-btn" onclick="submitBrewLog()" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-espresso-900 to-espresso-800 dark:from-crema-500 dark:to-crema-600 hover:opacity-95 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all active:scale-[0.99]">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>Log This Brew & Sync</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Logged Brews History -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold uppercase tracking-widest text-espresso-600 dark:text-crema-300">Logged Brews History</h3>
+          <span id="history-summary" class="text-[11px] font-mono text-espresso-500 dark:text-latte-400"></span>
+        </div>
+        <div id="log-history-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- Equipment Locker Modal -->
+  <div id="locker-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-espresso-900 border border-latte-200 dark:border-espresso-800 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-espresso-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="wrench" class="w-4 h-4 text-crema-500"></i>
+          Equipment Locker
+        </h3>
+        <button onclick="closeLockerModal()" class="p-1.5 rounded-lg hover:bg-latte-100 dark:hover:bg-espresso-800 text-espresso-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-espresso-600 dark:text-latte-300">Reference specs for your personal setup. Saved locally in your browser.</p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Manual Grinder</label>
+          <input id="eq-manual" type="text" placeholder="1Zpresso K-Ultra" class="w-full px-3 py-2 rounded-xl bg-latte-50 dark:bg-espresso-950 border border-latte-300 dark:border-espresso-700 text-sm focus:outline-none focus:ring-2 focus:ring-crema-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Automatic Grinder</label>
+          <input id="eq-auto" type="text" placeholder="Fellow Ode Gen 2" class="w-full px-3 py-2 rounded-xl bg-latte-50 dark:bg-espresso-950 border border-latte-300 dark:border-espresso-700 text-sm focus:outline-none focus:ring-2 focus:ring-crema-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Drip Machine</label>
+          <input id="eq-drip" type="text" placeholder="e.g. Technivorm Moccamaster KBGV" class="w-full px-3 py-2 rounded-xl bg-latte-50 dark:bg-espresso-950 border border-latte-300 dark:border-espresso-700 text-sm focus:outline-none focus:ring-2 focus:ring-crema-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Espresso Machine</label>
+          <input id="eq-espresso" type="text" placeholder="e.g. Breville Bambino Plus" class="w-full px-3 py-2 rounded-xl bg-latte-50 dark:bg-espresso-950 border border-latte-300 dark:border-espresso-700 text-sm focus:outline-none focus:ring-2 focus:ring-crema-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Inversion Brew / AeroPress</label>
+          <input id="eq-aeropress" type="text" placeholder="e.g. AeroPress Original + Prismo" class="w-full px-3 py-2 rounded-xl bg-latte-50 dark:bg-espresso-950 border border-latte-300 dark:border-espresso-700 text-sm focus:outline-none focus:ring-2 focus:ring-crema-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Pour-Over Dripper</label>
+          <input id="eq-pourover" type="text" placeholder="e.g. Hario V60 02 / Chemex" class="w-full px-3 py-2 rounded-xl bg-latte-50 dark:bg-espresso-950 border border-latte-300 dark:border-espresso-700 text-sm focus:outline-none focus:ring-2 focus:ring-crema-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">French Press</label>
+          <input id="eq-frenchpress" type="text" placeholder="e.g. Bodum Chambord / Fellow Clara" class="w-full px-3 py-2 rounded-xl bg-latte-50 dark:bg-espresso-950 border border-latte-300 dark:border-espresso-700 text-sm focus:outline-none focus:ring-2 focus:ring-crema-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Glass / Carafe Type</label>
+          <input id="eq-glass" type="text" placeholder="e.g. Borosilicate Glass / Double-Wall Mug" class="w-full px-3 py-2 rounded-xl bg-latte-50 dark:bg-espresso-950 border border-latte-300 dark:border-espresso-700 text-sm focus:outline-none focus:ring-2 focus:ring-crema-500">
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeLockerModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-latte-100 dark:bg-espresso-800 text-espresso-700 dark:text-latte-200">Cancel</button>
+        <button onclick="saveEquipment()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-crema-500 hover:bg-crema-600 text-white shadow-sm">Save Gear</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // MASTER BREW DATA & GRINDER CALIBRATION DATABASE
+    // =========================================================
+    // Permanently hardcode your personal gear here so it loads
+    // on every refresh, even in incognito or preview panes.
+    const DEFAULT_EQUIPMENT = {
+      manual: '1Zpresso K-Ultra',
+      auto: 'Fellow Ode Gen 2',
+      drip: 'Technivorm Moccamaster KBGV',
+      espresso: 'Gaggia Classic Pro E24',
+      aeropress: 'AeroPress Classic',
+      pourover: 'Bodum 8 Cup Pour Over',
+      frenchpress: 'Bodum 8 Cup French Press',
+      glass: ''          // e.g. 'Borosilicate Glass Carafe'
+    };
+
+    function getEquipment() {
+      let saved = {};
+      try {
+        saved = JSON.parse(localStorage.getItem('coffeeEquipment') || '{}');
+      } catch (e) {
+        saved = {};
+      }
+      return {
+        manual: saved.manual || DEFAULT_EQUIPMENT.manual,
+        auto: saved.auto || DEFAULT_EQUIPMENT.auto,
+        drip: saved.drip || DEFAULT_EQUIPMENT.drip,
+        espresso: saved.espresso || DEFAULT_EQUIPMENT.espresso,
+        aeropress: saved.aeropress || DEFAULT_EQUIPMENT.aeropress,
+        pourover: saved.pourover || DEFAULT_EQUIPMENT.pourover,
+        frenchpress: saved.frenchpress || DEFAULT_EQUIPMENT.frenchpress,
+        glass: saved.glass || DEFAULT_EQUIPMENT.glass
+      };
+    }
+
+    const BREW_METHODS = {
+      espresso: {
+        id: 'espresso',
+        name: 'Espresso',
+        short: 'Fine',
+        icon: '☕',
+        defaultRatio: 2.0,
+        roastRatios: { light: 2.5, medium: 2.0, dark: 1.6 },
+        minRatio: 1.4,
+        maxRatio: 3.0,
+        ratioStep: 0.1,
+        defaultWater: 36,
+        minWater: 24,
+        maxWater: 80,
+        waterStep: 1,
+        defaultCoffee: 18,
+        minCoffee: 12,
+        maxCoffee: 25,
+        coffeeStep: 0.5,
+        micronMin: 200,
+        micronMax: 350,
+        tempC: { light: '96°C', medium: '92–94°C', dark: '88–90°C' },
+        time: '26–32 sec',
+        steps: [
+          'Purge group head and lock in a dry, warm portafilter.',
+          'Distribute grounds with a WDT tool (0.25–0.4mm needles) to break clumps.',
+          'Tap once vertically to settle and tamp level until full resistance is met.',
+          'Pull shot at 9 bar (or 6–8 bar) aiming for target yield in 26–32 seconds.'
+        ]
+      },
+      v60: {
+        id: 'v60',
+        name: 'V60 Pour-Over',
+        short: 'Med-Fine',
+        icon: '🫖',
+        defaultRatio: 16.0,
+        minRatio: 14.0,
+        maxRatio: 18.0,
+        ratioStep: 0.5,
+        defaultWater: 250,
+        minWater: 150,
+        maxWater: 1000,
+        waterStep: 10,
+        defaultCoffee: 15.6,
+        minCoffee: 10,
+        maxCoffee: 65,
+        coffeeStep: 0.5,
+        micronMin: 500,
+        micronMax: 700,
+        tempC: { light: '96–98°C', medium: '93–96°C', dark: '88–90°C' },
+        time: '2:45–3:30 min',
+        steps: [
+          'Rinse conical paper filter thoroughly with hot water and discard rinse water.',
+          'Add grounds, shake flat, and create a shallow dimple in the center.',
+          'Bloom with 2.5–3× coffee weight in water for 45s; swirl gently twice.',
+          'Pour remaining water in steady concentric circles (keep spout 3–5 cm high).',
+          'Finish with one gentle swirl to flatten the bed and allow complete drawdown.'
+        ]
+      },
+      moccamaster: {
+        id: 'moccamaster',
+        name: 'Drip',
+        short: 'Medium',
+        icon: '💧',
+        defaultRatio: 16.7,
+        minRatio: 15.0,
+        maxRatio: 18.5,
+        ratioStep: 0.1,
+        defaultWater: 1000,
+        minWater: 300,
+        maxWater: 1250,
+        waterStep: 25,
+        defaultCoffee: 60,
+        minCoffee: 18,
+        maxCoffee: 75,
+        coffeeStep: 1,
+        micronMin: 700,
+        micronMax: 900,
+        tempC: { light: '95–96°C', medium: '92–96°C', dark: '90–92°C' },
+        time: '5:00–6:00 min',
+        steps: [
+          'Fill reservoir with fresh filtered water to target volume.',
+          'Place paper filter in brew basket and briefly rinse if desired.',
+          'Add ground coffee and level the bed; gently stir during initial shower phase.',
+          'Allow full brew cycle (5–6 min) and swirl carafe before serving.'
+        ]
+      },
+      frenchpress: {
+        id: 'frenchpress',
+        name: 'French Press',
+        short: 'Coarse',
+        icon: '🥃',
+        defaultRatio: 16.7,
+        minRatio: 13.0,
+        maxRatio: 17.5,
+        ratioStep: 0.5,
+        defaultWater: 500,
+        minWater: 250,
+        maxWater: 1200,
+        waterStep: 25,
+        defaultCoffee: 30,
+        minCoffee: 15,
+        maxCoffee: 80,
+        coffeeStep: 1,
+        micronMin: 800,
+        micronMax: 1100,
+        tempC: { light: '96–100°C', medium: '95–98°C', dark: '88–90°C' },
+        time: '10:00–12:00 min',
+        steps: [
+          'Pre-heat carafe, add coffee, and pour all water evenly to saturate.',
+          'Steep undisturbed for 4:00 until a crust forms on top.',
+          'Gently break the crust with two spoons and skim off floating foam/grounds.',
+          'Wait 5–7 minutes for fines to settle, rest plunger just below surface (do NOT press down), and pour gently.'
+        ]
+      },
+      mokapot: {
+        id: 'mokapot',
+        name: 'Moka Pot',
+        short: 'Fine-Med',
+        icon: '🏺',
+        defaultRatio: 10.0,
+        minRatio: 7.0,
+        maxRatio: 11.0,
+        ratioStep: 0.5,
+        defaultWater: 160,
+        minWater: 80,
+        maxWater: 400,
+        waterStep: 10,
+        defaultCoffee: 16,
+        minCoffee: 8,
+        maxCoffee: 40,
+        coffeeStep: 1,
+        micronMin: 350,
+        micronMax: 500,
+        tempC: { light: '100°C (pre-boil)', medium: '100°C (pre-boil)', dark: '96–100°C' },
+        time: '1:30–2:30 flow',
+        steps: [
+          'Pre-boil water separately and fill bottom chamber just below the safety valve.',
+          'Fill basket flush with coffee and level with a finger—never tamp.',
+          'Screw top on tightly using a towel and place on low-to-medium heat with lid open.',
+          'Remove from heat as soon as the stream turns pale/sputters and quench base under cold tap water.'
+        ]
+      },
+      aeropress: {
+        id: 'aeropress',
+        name: 'AeroPress Inv.',
+        short: 'Med-Fine',
+        icon: '⚗️',
+        defaultRatio: 14.5,
+        minRatio: 11.0,
+        maxRatio: 16.5,
+        ratioStep: 0.5,
+        defaultWater: 220,
+        minWater: 100,
+        maxWater: 260,
+        waterStep: 10,
+        defaultCoffee: 15,
+        minCoffee: 10,
+        maxCoffee: 25,
+        coffeeStep: 0.5,
+        micronMin: 450,
+        micronMax: 650,
+        tempC: { light: '92–95°C', medium: '88–92°C', dark: '85–88°C' },
+        time: '2:00–2:30 min',
+        steps: [
+          'Insert plunger flush with the #4 mark and stand AeroPress inverted.',
+          'Add coffee and pour all water rapidly, then stir 10 seconds to submerge.',
+          'Cap with rinsed paper filter and steep until 1:30–2:00.',
+          'Flip carefully onto a sturdy mug and press slowly for 25–30 seconds until the hiss.'
+        ]
+      },
+      coldbrew: {
+        id: 'coldbrew',
+        name: 'Cold Brew',
+        short: 'X-Coarse',
+        icon: '🧊',
+        defaultRatio: 8.0,
+        minRatio: 5.0,
+        maxRatio: 12.0,
+        ratioStep: 0.5,
+        defaultWater: 800,
+        minWater: 300,
+        maxWater: 1800,
+        waterStep: 50,
+        defaultCoffee: 100,
+        minCoffee: 30,
+        maxCoffee: 250,
+        coffeeStep: 5,
+        micronMin: 1000,
+        micronMax: 1400,
+        tempC: { light: 'Room / Cold', medium: 'Room / Cold', dark: 'Room / Cold' },
+        time: '12–18 hrs',
+        steps: [
+          'Combine extra-coarse coffee with cool filtered water.',
+          'Stir gently so every grain is saturated.',
+          'Cover and steep 12–18 hours at room temperature or in the fridge.',
+          'Strain through mesh + paper filter; dilute concentrate to taste.'
+        ]
+      }
+    };
+
+    const ROAST_INFO = {
+      light: {
+        note: 'Dense • Hotter water & finer grind',
+        desc: 'Light roasts have dense cell structures. Use higher temperature (96–100°C), grind slightly finer, and for espresso extend ratio to 1:2.5.',
+        micronShift: -40
+      },
+      medium: {
+        note: 'Balanced • Baseline settings',
+        desc: 'Medium roasts offer balanced sweetness and acidity at 92–95°C with standard midpoint grind ranges and 1:2.0 espresso ratio.',
+        micronShift: 0
+      },
+      dark: {
+        note: 'Porous • Cooler water & coarser grind',
+        desc: 'Dark roasts extract rapidly. Lower temperature to 85–90°C, coarsen grind slightly, and tighten espresso ratio to 1:1.6.',
+        micronShift: +60
+      }
+    };
+
+    const GRINDERS = [
+      {
+        id: '1zpresso_k_ultra',
+        name: '1Zpresso K-Ultra',
+        burr: '48mm Conical',
+        owned: true,
+        map: {
+          espresso: '2.5 – 3.5 rot',
+          mokapot: '4.0 – 5.0 rot',
+          aeropress: '5.0 – 6.0 rot',
+          v60: '6.5 – 7.8 rot',
+          moccamaster: '7.5 – 8.5 rot',
+          frenchpress: '8.5 – 9.5 rot',
+          coldbrew: '9.5 – 10.5 rot'
+        }
+      },
+      {
+        id: 'fellow_ode_2',
+        name: 'Fellow Ode Gen 2 (Stock)',
+        burr: '64mm Flat',
+        owned: true,
+        map: {
+          espresso: 'Out of Spec',
+          mokapot: 'Out of Spec',
+          aeropress: '1.0 – 2.1',
+          v60: '3.1 – 5.0',
+          moccamaster: '5.1 – 6.2',
+          frenchpress: '8.0 – 9.2',
+          coldbrew: '10.0 – 11.0'
+        }
+      },
+      {
+        id: 'baratza_encore',
+        name: 'Baratza Encore',
+        burr: '40mm Conical',
+        owned: false,
+        map: {
+          espresso: 'Out of Spec',
+          mokapot: '8 – 10',
+          aeropress: '11 – 13',
+          v60: '14 – 18',
+          moccamaster: '19 – 22',
+          frenchpress: '24 – 28',
+          coldbrew: '32 – 36'
+        }
+      },
+      {
+        id: 'baratza_encore_esp',
+        name: 'Baratza Encore ESP',
+        burr: '40mm Conical',
+        owned: false,
+        map: {
+          espresso: '8 – 18 (Micro)',
+          mokapot: '19 – 21',
+          aeropress: '22 – 24',
+          v60: '25 – 28 (Macro)',
+          moccamaster: '29 – 32',
+          frenchpress: '33 – 36',
+          coldbrew: '37 – 40'
+        }
+      },
+      {
+        id: 'comandante_c40',
+        name: 'Comandante C40 MK4',
+        burr: '39mm Conical',
+        owned: false,
+        map: {
+          espresso: '8 – 12 clicks',
+          mokapot: '13 – 16 clicks',
+          aeropress: '16 – 20 clicks',
+          v60: '21 – 27 clicks',
+          moccamaster: '26 – 30 clicks',
+          frenchpress: '28 – 34 clicks',
+          coldbrew: '34 – 40 clicks'
+        }
+      },
+      {
+        id: '1zpresso_jx_pro',
+        name: '1Zpresso JX-Pro',
+        burr: '48mm Conical',
+        owned: false,
+        map: {
+          espresso: '1.2.0 – 1.6.0 rot',
+          mokapot: '1.8.0 – 2.2.0 rot',
+          aeropress: '2.2.0 – 2.6.0 rot',
+          v60: '2.8.0 – 3.4.0 rot',
+          moccamaster: '3.5.0 – 4.0.0 rot',
+          frenchpress: '4.0.0 – 4.4.0 rot',
+          coldbrew: '4.4.0 – 5.0.0 rot'
+        }
+      },
+      {
+        id: 'niche_zero',
+        name: 'Niche Zero',
+        burr: '63mm Conical',
+        owned: false,
+        map: {
+          espresso: '10 – 18',
+          mokapot: '18 – 22',
+          aeropress: '22 – 28',
+          v60: '35 – 45',
+          moccamaster: '45 – 50',
+          frenchpress: '50+ (1 rot)',
+          coldbrew: '50+ (1.25 rot)'
+        }
+      },
+      {
+        id: 'turin_df64',
+        name: 'Turin DF64 Gen 2',
+        burr: '64mm Flat',
+        owned: false,
+        map: {
+          espresso: '10 – 18',
+          mokapot: '20 – 28',
+          aeropress: '30 – 40',
+          v60: '45 – 58',
+          moccamaster: '58 – 68',
+          frenchpress: '68 – 78',
+          coldbrew: '80 – 90'
+        }
+      },
+      {
+        id: 'timemore_c2',
+        name: 'Timemore C2 / C3',
+        burr: '38mm Conical',
+        owned: false,
+        map: {
+          espresso: 'Out of Spec',
+          mokapot: '10 – 12 clicks',
+          aeropress: '12 – 14 clicks',
+          v60: '14 – 18 clicks',
+          moccamaster: '18 – 21 clicks',
+          frenchpress: '20 – 24 clicks',
+          coldbrew: '24 – 28 clicks'
+        }
+      }
+    ];
+
+    const MACHINES = [
+      // Espresso
+      { id: 'breville_bambino', name: 'Breville Bambino / Bambino Plus', type: 'espresso', notes: '54mm • PID • 9 bar' },
+      { id: 'breville_dual_boiler', name: 'Breville Dual Boiler', type: 'espresso', notes: '58mm • Dual PID • Pre-infusion' },
+      { id: 'breville_barista_express', name: 'Breville Barista Express', type: 'espresso', notes: '54mm • Built-in Grinder' },
+      { id: 'gaggia_classic', name: 'Gaggia Classic Pro', type: 'espresso', notes: '58mm • Commercial PF' },
+      { id: 'profitec_go', name: 'Profitec GO', type: 'espresso', notes: '58mm • PID Single Boiler' },
+      { id: 'rancilio_silvia', name: 'Rancilio Silvia', type: 'espresso', notes: '58mm • Brass Boiler' },
+      { id: 'la_marzocco_linea_micra', name: 'La Marzocco Linea Micra', type: 'espresso', notes: '58mm • Dual Boiler' },
+      { id: 'lelit_bianca', name: 'Lelit Bianca V3', type: 'espresso', notes: '58mm • Flow Control' },
+      { id: 'flair_58', name: 'Flair 58', type: 'espresso', notes: '58mm • Manual Lever' },
+      { id: 'cafelat_robot', name: 'Cafelat Robot', type: 'espresso', notes: 'Manual Lever' },
+      // V60 / Pour-Over
+      { id: 'hario_v60_02', name: 'Hario V60 02 (Ceramic/Plastic)', type: 'v60', notes: 'Conical Paper Filter' },
+      { id: 'hario_switch', name: 'Hario Switch 02', type: 'v60', notes: 'Immersion + Percolation' },
+      { id: 'chemex_6cup', name: 'Chemex 6-Cup', type: 'v60', notes: 'Bonded Thick Paper' },
+      { id: 'kalita_wave', name: 'Kalita Wave 185', type: 'v60', notes: 'Flat-Bottom Basket' },
+      { id: 'origami_dripper', name: 'Origami Dripper', type: 'v60', notes: 'Conical / Wave Compatible' },
+      { id: 'orea_v4', name: 'Orea V4', type: 'v60', notes: 'Low-Bypass Flat Bottom' },
+      { id: 'fellow_stagg_x', name: 'Fellow Stagg X', type: 'v60', notes: 'Double-Wall Flat Bottom' },
+      { id: 'melitta_cone', name: 'Melitta Pour-Over Cone', type: 'v60', notes: 'Wedge Paper Filter' },
+      // Drip / Auto-Drip
+      { id: 'moccamaster_kbgv', name: 'Technivorm Moccamaster KBGV', type: 'moccamaster', notes: 'SCA Certified Drip' },
+      { id: 'fellow_aiden', name: 'Fellow Aiden', type: 'moccamaster', notes: 'Precision Auto Drip' },
+      { id: 'breville_precision', name: 'Breville Precision Brewer', type: 'moccamaster', notes: 'Customizable PID Drip' },
+      { id: 'oxos_9cup', name: 'OXO Brew 9-Cup', type: 'moccamaster', notes: 'SCA Certified Drip' },
+      { id: 'oxos_8cup', name: 'OXO Brew 8-Cup', type: 'moccamaster', notes: 'SCA Certified • Single-Serve' },
+      { id: 'ratio_six', name: 'Ratio Six', type: 'moccamaster', notes: 'SCA Certified Drip' },
+      { id: 'bonavita_8cup', name: 'Bonavita 8-Cup Thermal', type: 'moccamaster', notes: 'SCA Certified • Pre-Infusion' },
+      { id: 'ninja_specialty', name: 'Ninja Specialty Coffee Maker', type: 'moccamaster', notes: 'Multi-Size Auto Drip' },
+      { id: 'cuisinart_14cup', name: 'Cuisinart PerfecTemp 14-Cup', type: 'moccamaster', notes: 'Classic Glass Carafe' },
+      { id: 'behmor_brazen', name: 'Behmor Brazen Plus', type: 'moccamaster', notes: 'Temp & Altitude Control' },
+      { id: 'zwillings_drip', name: 'Zwilling Enfinigy Drip', type: 'moccamaster', notes: 'SCA Certified Drip' },
+      // French Press
+      { id: 'bodum_chambord', name: 'Bodum Chambord (34 oz)', type: 'frenchpress', notes: 'Glass • Mesh Plunger' },
+      { id: 'bodum_brazil', name: 'Bodum Brazil', type: 'frenchpress', notes: 'Borosilicate Glass' },
+      { id: 'espro_p7', name: 'ESPRO P7', type: 'frenchpress', notes: 'Double Micro-Filter' },
+      { id: 'fellow_clara', name: 'Fellow Clara', type: 'frenchpress', notes: 'Insulated Stainless' },
+      { id: 'mueller_french_press', name: 'Mueller Stainless Double-Wall', type: 'frenchpress', notes: 'Insulated Steel' },
+      { id: 'frieling_steel', name: 'Frieling Double-Wall Steel', type: 'frenchpress', notes: 'Heavy-Duty Stainless' },
+      // Moka Pot
+      { id: 'bialetti_moka_3', name: 'Bialetti Moka Express (3-Cup)', type: 'mokapot', notes: 'Aluminum Stovetop' },
+      { id: 'bialetti_moka_6', name: 'Bialetti Moka Express (6-Cup)', type: 'mokapot', notes: 'Aluminum Stovetop' },
+      { id: 'bialetti_brikka', name: 'Bialetti Brikka', type: 'mokapot', notes: 'Pressure Valve Crema' },
+      { id: 'bialetti_venus_4', name: 'Bialetti Venus (4-Cup)', type: 'mokapot', notes: 'Stainless Induction' },
+      { id: 'alessi_9090', name: 'Alessi 9090', type: 'mokapot', notes: 'Stainless Steel • Lever Lock' },
+      // AeroPress
+      { id: 'aeropress_original', name: 'AeroPress Original / Clear', type: 'aeropress', notes: 'Paper or Metal Filter' },
+      { id: 'aeropress_go', name: 'AeroPress Go', type: 'aeropress', notes: 'Compact Travel Model' },
+      { id: 'aeropress_xl', name: 'AeroPress XL', type: 'aeropress', notes: 'Double Capacity' },
+      { id: 'aeropress_prismo', name: 'AeroPress + Fellow Prismo', type: 'aeropress', notes: 'Pressure Valve Cap' },
+      // Cold Brew
+      { id: 'oxos_coldbrew', name: 'OXO Compact Cold Brew', type: 'coldbrew', notes: 'Countertop Steep' },
+      { id: 'toddy_coldbrew', name: 'Toddy Cold Brew System', type: 'coldbrew', notes: 'Felt Filter Concentrate' },
+      { id: 'hario_mizudashi', name: 'Hario Mizudashi', type: 'coldbrew', notes: 'In-Fridge Mesh Pitcher' },
+      { id: 'takeya_coldbrew', name: 'Takeya Patented Cold Brew Maker', type: 'coldbrew', notes: 'Fine Mesh Pitcher' },
+      { id: 'filtron_coldbrew', name: 'Filtron Cold Water Extractor', type: 'coldbrew', notes: 'High-Yield Concentrate' }
+    ];
+
+    const state = {
+      activeTab: 'calculator',
+      method: 'v60',
+      roast: 'medium',
+      unit: 'metric',
+      calcMode: 'water',
+      water: 250,
+      coffee: 15.6,
+      ratio: 16.0,
+      grinder: '1zpresso_k_ultra',
+      machine: ''
+    };
+
+    // =========================================================
+    // UTILITIES & NAVIGATION
+    // =========================================================
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2600);
+    }
+
+    function toggleDarkMode() {
+      document.documentElement.classList.toggle('dark');
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      const calcView = document.getElementById('view-calculator');
+      const logView = document.getElementById('view-log');
+      const calcBtn = document.getElementById('tab-btn-calc');
+      const logBtn = document.getElementById('tab-btn-log');
+
+      if (tab === 'calculator') {
+        calcView.classList.remove('hidden');
+        logView.classList.add('hidden');
+        calcBtn.className = 'flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-crema-500 text-espresso-900 dark:text-white shadow-sm';
+        logBtn.className = 'flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-espresso-600 dark:text-latte-300 hover:text-espresso-900 dark:hover:text-white';
+      } else {
+        calcView.classList.add('hidden');
+        logView.classList.remove('hidden');
+        logBtn.className = 'flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-crema-500 text-espresso-900 dark:text-white shadow-sm';
+        calcBtn.className = 'flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-espresso-600 dark:text-latte-300 hover:text-espresso-900 dark:hover:text-white';
+        renderLogHistory();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goToLogWithCurrentBrew() {
+      syncFormFromCalculator();
+      switchTab('log');
+      showToast('Brew variables copied to Log!');
+    }
+
+    // =========================================================
+    // CALCULATOR RENDERING & LOGIC
+    // =========================================================
+    function renderBrewMethods() {
+      const grid = document.getElementById('brew-methods-grid');
+      grid.innerHTML = Object.values(BREW_METHODS).map(m => `
+        <button onclick="selectMethod('${m.id}')" id="btn-method-${m.id}" class="method-btn card-transition w-full px-1.5 py-1.5 sm:px-2 sm:py-2 rounded-xl border text-center flex flex-col items-center justify-center gap-0.5 bg-white dark:bg-espresso-900 border-latte-200 dark:border-espresso-800 hover:border-crema-400">
+          <span class="text-sm sm:text-base leading-none flex-shrink-0">${m.icon}</span>
+          <span class="font-bold text-[10px] sm:text-xs text-espresso-900 dark:text-white leading-tight truncate w-full">${m.name}</span>
+          <span class="hidden sm:block text-[9px] font-mono text-espresso-500 dark:text-crema-300 opacity-80 truncate w-full">${m.short} • 1:${m.defaultRatio}</span>
+        </button>
+      `).join('');
+    }
+
+    function renderGrinders() {
+      const select = document.getElementById('grinder-select');
+      const owned = GRINDERS.filter(g => g.owned);
+      const others = GRINDERS.filter(g => !g.owned);
+
+      select.innerHTML = `
+        <optgroup label="★ My Grinders (Pinned)">
+          ${owned.map(g => `<option value="${g.id}">★ ${g.name} (${g.burr})</option>`).join('')}
+        </optgroup>
+        <optgroup label="Other Reference Grinders">
+          ${others.map(g => `<option value="${g.id}">${g.name} (${g.burr})</option>`).join('')}
+        </optgroup>
+      `;
+      select.value = state.grinder;
+    }
+
+    function renderMachines() {
+      const select = document.getElementById('machine-select');
+      const badge = document.getElementById('machine-filter-badge');
+      const methodObj = BREW_METHODS[state.method];
+      if (!select) return;
+
+      badge.textContent = methodObj ? `For ${methodObj.name}` : 'Filtered by Method';
+
+      const saved = getEquipment();
+      const pinned = [];
+
+      if (state.method === 'espresso' && saved.espresso && saved.espresso.trim()) {
+        pinned.push({ id: `owned_espresso`, name: saved.espresso.trim(), notes: 'Your Espresso Machine' });
+      }
+      if (state.method === 'moccamaster' && saved.drip && saved.drip.trim()) {
+        pinned.push({ id: `owned_drip`, name: saved.drip.trim(), notes: 'Your Drip Machine' });
+      }
+      if (state.method === 'v60' && saved.pourover && saved.pourover.trim()) {
+        pinned.push({ id: `owned_pourover`, name: saved.pourover.trim(), notes: 'Your Pour-Over Dripper' });
+      } else if (state.method === 'v60' && saved.drip && saved.drip.trim()) {
+        pinned.push({ id: `owned_drip`, name: saved.drip.trim(), notes: 'Your Drip / Brewer' });
+      }
+      if (state.method === 'aeropress' && saved.aeropress && saved.aeropress.trim()) {
+        pinned.push({ id: `owned_aeropress`, name: saved.aeropress.trim(), notes: 'Your Inversion Brewer' });
+      }
+      if (state.method === 'frenchpress' && saved.frenchpress && saved.frenchpress.trim()) {
+        pinned.push({ id: `owned_frenchpress`, name: saved.frenchpress.trim(), notes: 'Your French Press' });
+      }
+
+      const reference = MACHINES.filter(m => m.type === state.method);
+
+      let html = '';
+      if (pinned.length > 0) {
+        html += `<optgroup label="★ My Equipment (Pinned)">`;
+        html += pinned.map(p => `<option value="${p.id}">★ ${p.name} (${p.notes})</option>`).join('');
+        html += `</optgroup>`;
+      }
+      html += `<optgroup label="Reference ${methodObj ? methodObj.name : ''} Machines">`;
+      html += reference.map(m => `<option value="${m.id}">${m.name} (${m.notes})</option>`).join('');
+      html += `</optgroup>`;
+
+      select.innerHTML = html;
+
+      // Default to pinned owned machine if available, otherwise first reference machine
+      if (pinned.length > 0) {
+        state.machine = pinned[0].id;
+      } else if (reference.length > 0) {
+        state.machine = reference[0].id;
+      } else {
+        state.machine = '';
+      }
+      select.value = state.machine;
+    }
+
+    function selectMachine(id) {
+      state.machine = id;
+    }
+
+    function selectMethod(id) {
+      const m = BREW_METHODS[id];
+      state.method = id;
+      state.ratio = (m.roastRatios && m.roastRatios[state.roast]) ? m.roastRatios[state.roast] : m.defaultRatio;
+      state.water = m.defaultWater;
+      state.coffee = +(state.water / state.ratio).toFixed(1);
+      renderMachines();
+      syncControls();
+      updateUI();
+    }
+
+    function setRoast(roast) {
+      state.roast = roast;
+      const m = BREW_METHODS[state.method];
+      if (m.roastRatios && m.roastRatios[roast]) {
+        state.ratio = m.roastRatios[roast];
+        if (state.calcMode === 'water') {
+          state.coffee = +(state.water / state.ratio).toFixed(1);
+        } else {
+          state.water = Math.round(state.coffee * state.ratio);
+        }
+        syncControls();
+      }
+      updateUI();
+    }
+
+    function setUnit(unit) {
+      state.unit = unit;
+      const mBtn = document.getElementById('unit-metric');
+      const iBtn = document.getElementById('unit-imperial');
+      if (unit === 'metric') {
+        mBtn.className = 'px-2 py-1 rounded-md transition-all bg-white dark:bg-crema-500 text-espresso-900 dark:text-white shadow-sm';
+        iBtn.className = 'px-2 py-1 rounded-md transition-all text-espresso-600 dark:text-latte-300';
+      } else {
+        iBtn.className = 'px-2 py-1 rounded-md transition-all bg-white dark:bg-crema-500 text-espresso-900 dark:text-white shadow-sm';
+        mBtn.className = 'px-2 py-1 rounded-md transition-all text-espresso-600 dark:text-latte-300';
+      }
+      syncControls();
+      updateUI();
+    }
+
+    function setCalcMode(mode) {
+      state.calcMode = mode;
+      const wBtn = document.getElementById('mode-water');
+      const cBtn = document.getElementById('mode-coffee');
+      if (mode === 'water') {
+        wBtn.className = 'py-1.5 rounded-lg bg-white dark:bg-crema-500 text-espresso-900 dark:text-white shadow-sm transition-all';
+        cBtn.className = 'py-1.5 rounded-lg text-espresso-600 dark:text-latte-300 transition-all';
+      } else {
+        cBtn.className = 'py-1.5 rounded-lg bg-white dark:bg-crema-500 text-espresso-900 dark:text-white shadow-sm transition-all';
+        wBtn.className = 'py-1.5 rounded-lg text-espresso-600 dark:text-latte-300 transition-all';
+      }
+      syncControls();
+      updateUI();
+    }
+
+    function selectGrinder(id) {
+      state.grinder = id;
+      updateUI();
+    }
+
+    function syncControls() {
+      const m = BREW_METHODS[state.method];
+      const slider = document.getElementById('amount-slider');
+      const rSlider = document.getElementById('ratio-slider');
+
+      if (state.calcMode === 'water') {
+        slider.min = m.minWater;
+        slider.max = m.maxWater;
+        slider.step = m.waterStep;
+        slider.value = state.water;
+        document.getElementById('amount-label').textContent = 'Target Water Weight';
+        document.getElementById('amount-min').textContent = formatWater(m.minWater);
+        document.getElementById('amount-max').textContent = formatWater(m.maxWater);
+      } else {
+        slider.min = m.minCoffee;
+        slider.max = m.maxCoffee;
+        slider.step = m.coffeeStep;
+        slider.value = state.coffee;
+        document.getElementById('amount-label').textContent = 'Coffee Dose Weight';
+        document.getElementById('amount-min').textContent = formatCoffee(m.minCoffee);
+        document.getElementById('amount-max').textContent = formatCoffee(m.maxCoffee);
+      }
+
+      rSlider.min = m.minRatio;
+      rSlider.max = m.maxRatio;
+      rSlider.step = m.ratioStep;
+      rSlider.value = state.ratio;
+    }
+
+    function onAmountSlider(val) {
+      val = parseFloat(val);
+      if (state.calcMode === 'water') {
+        state.water = val;
+        state.coffee = +(val / state.ratio).toFixed(1);
+      } else {
+        state.coffee = val;
+        state.water = Math.round(val * state.ratio);
+      }
+      updateUI();
+    }
+
+    function onRatioSlider(val) {
+      state.ratio = parseFloat(val);
+      if (state.calcMode === 'water') {
+        state.coffee = +(state.water / state.ratio).toFixed(1);
+      } else {
+        state.water = Math.round(state.coffee * state.ratio);
+      }
+      updateUI();
+    }
+
+    function resetRatio() {
+      const m = BREW_METHODS[state.method];
+      state.ratio = (m.roastRatios && m.roastRatios[state.roast]) ? m.roastRatios[state.roast] : m.defaultRatio;
+      document.getElementById('ratio-slider').value = state.ratio;
+      onRatioSlider(state.ratio);
+    }
+
+    function formatWater(g) {
+      return state.unit === 'metric' ? `${Math.round(g)} g` : `${(g * 0.035274).toFixed(1)} oz`;
+    }
+
+    function formatCoffee(g) {
+      return state.unit === 'metric' ? `${g.toFixed(1)} g` : `${(g * 0.035274).toFixed(2)} oz`;
+    }
+
+    function convertTempString(cStr) {
+      if (state.unit === 'metric' || cStr.includes('Room')) return cStr;
+      return cStr.replace(/(\d+)/g, (num) => Math.round(parseInt(num, 10) * 9 / 5 + 32)).replace(/°C/g, '°F');
+    }
+
+    function updateUI() {
+      const m = BREW_METHODS[state.method];
+      const r = ROAST_INFO[state.roast];
+
+      document.querySelectorAll('.method-btn').forEach(btn => {
+        btn.classList.remove('ring-2', 'ring-crema-500', 'bg-crema-50', 'dark:bg-espresso-800', 'border-crema-500');
+      });
+      const activeBtn = document.getElementById(`btn-method-${state.method}`);
+      if (activeBtn) {
+        activeBtn.classList.add('ring-2', 'ring-crema-500', 'bg-crema-50', 'dark:bg-espresso-800', 'border-crema-500');
+      }
+
+      document.getElementById('method-badge').textContent = `${m.name} • 1:${state.ratio.toFixed(1)}`;
+
+      document.querySelectorAll('.roast-btn').forEach(btn => {
+        const isActive = btn.dataset.roast === state.roast;
+        btn.className = `roast-btn card-transition p-2.5 rounded-xl border text-left flex flex-col gap-1 ${
+          isActive
+            ? 'border-crema-500 bg-crema-50 dark:bg-espresso-800 ring-2 ring-crema-500/40 text-espresso-900 dark:text-white'
+            : 'border-latte-200 dark:border-espresso-800 bg-latte-50/50 dark:bg-espresso-950/50 text-espresso-600 dark:text-latte-300 hover:border-crema-300'
+        }`;
+      });
+
+      document.getElementById('roast-note').textContent = r.note;
+      document.getElementById('roast-science-desc').textContent = r.desc;
+
+      document.getElementById('amount-display').textContent = state.calcMode === 'water' ? formatWater(state.water) : formatCoffee(state.coffee);
+      document.getElementById('ratio-display').textContent = `1 : ${state.ratio.toFixed(1)}`;
+
+      document.getElementById('out-coffee').textContent = state.unit === 'metric' ? `${state.coffee.toFixed(1)}g` : `${(state.coffee * 0.035274).toFixed(2)}oz`;
+      document.getElementById('out-coffee-sub').textContent = state.unit === 'metric' ? 'grams' : 'ounces';
+
+      document.getElementById('out-water').textContent = state.unit === 'metric' ? `${Math.round(state.water)}g` : `${(state.water * 0.035274).toFixed(1)}oz`;
+      document.getElementById('out-water-sub').textContent = state.unit === 'metric' ? 'grams / ml' : 'ounces';
+
+      document.getElementById('out-ratio').textContent = `1:${state.ratio.toFixed(1)}`;
+
+      const tempDisplay = convertTempString(m.tempC[state.roast]);
+      document.getElementById('out-temp').textContent = tempDisplay;
+      document.getElementById('out-temp-sub').textContent = state.unit === 'metric' ? 'ideal °C range' : 'ideal °F range';
+
+      const gMin = Math.max(100, m.micronMin + r.micronShift);
+      const gMax = Math.min(1400, m.micronMax + r.micronShift);
+      const grinder = GRINDERS.find(g => g.id === state.grinder);
+
+      document.getElementById('out-grind').textContent = `${gMin}–${gMax} µm`;
+      document.getElementById('out-grind-sub').textContent = `${m.short} • ${grinder ? grinder.name : ''}`;
+      document.getElementById('out-grinder-pill').textContent = grinder ? grinder.map[state.method] : '—';
+
+      document.getElementById('grinder-setting-text').textContent = grinder ? grinder.map[state.method] : '—';
+      document.getElementById('grinder-burr-text').textContent = grinder ? grinder.burr : '—';
+
+      // Update Spectrum Zone (100 to 1400 µm)
+      const leftPct = Math.max(0, Math.min(100, ((gMin - 100) / 1300) * 100));
+      const widthPct = Math.max(4, Math.min(100 - leftPct, ((gMax - gMin) / 1300) * 100));
+      const zone = document.getElementById('spectrum-zone');
+      zone.style.left = `${leftPct}%`;
+      zone.style.width = `${widthPct}%`;
+      document.getElementById('spectrum-label').textContent = `${gMin}–${gMax} µm`;
+
+      // Update Protocol
+      document.getElementById('brew-time-badge').textContent = m.time;
+      document.getElementById('protocol-steps').innerHTML = m.steps.map((s, i) => `
+        <li class="flex items-start gap-2.5">
+          <span class="flex-shrink-0 w-5 h-5 rounded-full bg-crema-100 dark:bg-espresso-800 text-crema-700 dark:text-crema-300 font-mono text-[10px] font-bold flex items-center justify-center mt-0.5">${i + 1}</span>
+          <span class="leading-relaxed">${s}</span>
+        </li>
+      `).join('');
+    }
+
+    // =========================================================
+    // BREW & TASTING LOG LOGIC
+    // =========================================================
+    function getLogs() {
+      try {
+        return JSON.parse(localStorage.getItem('coffeeBrewLogs') || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLogs(logs) {
+      localStorage.setItem('coffeeBrewLogs', JSON.stringify(logs));
+      updateLogBadge();
+    }
+
+    function updateLogBadge() {
+      const count = getLogs().length;
+      document.getElementById('log-count-badge').textContent = count;
+    }
+
+    const DEFAULT_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbz43PREl0K7TzjlCREqjPYU8Pr3n57DoJ6sl5L5etv3JQgxctOAH0FMuTsCXnD975nKNA/exec';
+
+    function getWebhookUrl() {
+      const saved = (localStorage.getItem('coffeeWebhookUrl') || '').trim();
+      if (saved && saved.startsWith('https://script.google.com/macros/s/') && saved.endsWith('/exec')) {
+        return saved;
+      }
+      return DEFAULT_WEBHOOK_URL;
+    }
+
+    function saveWebhookUrl(url) {
+      localStorage.setItem('coffeeWebhookUrl', url.trim());
+      updateSyncBadge();
+    }
+
+    function updateSyncBadge() {
+      const url = getWebhookUrl();
+      const badge = document.getElementById('sync-status-badge');
+      if (url && url.startsWith('http')) {
+        badge.textContent = 'Sheet Connected';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300';
+      } else {
+        badge.textContent = 'Local Only';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300';
+      }
+    }
+
+    function populateLogDropdowns() {
+      const methodSel = document.getElementById('log-method');
+      methodSel.innerHTML = Object.values(BREW_METHODS).map(m =>
+        `<option value="${m.id}">${m.icon} ${m.name}</option>`
+      ).join('');
+
+      const grinderSel = document.getElementById('log-grinder');
+      const owned = GRINDERS.filter(g => g.owned);
+      const others = GRINDERS.filter(g => !g.owned);
+      grinderSel.innerHTML = `
+        <optgroup label="★ My Grinders (Pinned)">
+          ${owned.map(g => `<option value="${g.id}">★ ${g.name}</option>`).join('')}
+        </optgroup>
+        <optgroup label="Other Reference Grinders">
+          ${others.map(g => `<option value="${g.id}">${g.name}</option>`).join('')}
+        </optgroup>
+      `;
+
+      populateLogMachineDropdown();
+    }
+
+    function populateLogMachineDropdown(preferredMachineId) {
+      const methodId = document.getElementById('log-method').value || state.method;
+      const select = document.getElementById('log-machine');
+      const saved = getEquipment();
+      const pinned = [];
+
+      if (methodId === 'espresso' && saved.espresso) pinned.push({ id: 'owned_espresso', name: saved.espresso });
+      if (methodId === 'moccamaster' && saved.drip) pinned.push({ id: 'owned_drip', name: saved.drip });
+      if (methodId === 'v60' && saved.pourover) pinned.push({ id: 'owned_pourover', name: saved.pourover });
+      if (methodId === 'aeropress' && saved.aeropress) pinned.push({ id: 'owned_aeropress', name: saved.aeropress });
+      if (methodId === 'frenchpress' && saved.frenchpress) pinned.push({ id: 'owned_frenchpress', name: saved.frenchpress });
+
+      const reference = MACHINES.filter(m => m.type === methodId);
+      let html = '';
+      if (pinned.length > 0) {
+        html += `<optgroup label="★ My Equipment (Pinned)">`;
+        html += pinned.map(p => `<option value="${p.id}">★ ${p.name}</option>`).join('');
+        html += `</optgroup>`;
+      }
+      html += `<optgroup label="Reference Brewers">`;
+      html += reference.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+      html += `</optgroup>`;
+
+      select.innerHTML = html;
+      if (preferredMachineId && Array.from(select.options).some(o => o.value === preferredMachineId)) {
+        select.value = preferredMachineId;
+      } else if (pinned.length > 0) {
+        select.value = pinned[0].id;
+      }
+    }
+
+    function syncFormFromCalculator() {
+      const m = BREW_METHODS[state.method];
+      const grinder = GRINDERS.find(g => g.id === state.grinder);
+
+      populateLogDropdowns();
+      document.getElementById('log-method').value = state.method;
+      document.getElementById('log-roast').value = state.roast.charAt(0).toUpperCase() + state.roast.slice(1);
+      document.getElementById('log-grinder').value = state.grinder;
+      populateLogMachineDropdown(state.machine);
+
+      syncLogGrinderSlider();
+
+      const tempNums = (m.tempC[state.roast] || '').match(/\d+/g);
+      const tempMid = tempNums
+        ? Math.round(tempNums.map(Number).reduce((a, b) => a + b, 0) / tempNums.length)
+        : 20;
+      const tempSlider = document.getElementById('log-temp-slider');
+      tempSlider.value = tempMid;
+      document.getElementById('log-temp-val').textContent = `${tempMid} °C`;
+
+      const waterVal = Math.round(state.water);
+      const waterSlider = document.getElementById('log-water-slider');
+      waterSlider.value = waterVal;
+      document.getElementById('log-water-val').textContent = `${waterVal} g`;
+
+      document.getElementById('log-coffee').value = state.coffee.toFixed(1);
+      document.getElementById('log-time').value = m.time;
+    }
+
+    function syncLogGrinderSlider() {
+      const methodId = document.getElementById('log-method').value || state.method;
+      const grinderId = document.getElementById('log-grinder').value || state.grinder;
+      const grinder = GRINDERS.find(g => g.id === grinderId);
+      const slider = document.getElementById('log-setting-slider');
+      const label = document.getElementById('log-setting-label');
+      const valSpan = document.getElementById('log-setting-val');
+      const textInput = document.getElementById('log-setting');
+
+      const raw = grinder ? (grinder.map[methodId] || '') : '';
+      const nums = raw.match(/[\d.]+/g);
+
+      if (grinderId === '1zpresso_k_ultra') {
+        label.textContent = '1Zpresso K-Ultra (rot.clicks)';
+        slider.min = 1.0; slider.max = 10.5; slider.step = 0.1;
+      } else if (grinderId === 'fellow_ode_2') {
+        label.textContent = 'Fellow Ode Gen 2 (Dial 1–11)';
+        slider.min = 1.0; slider.max = 11.0; slider.step = 0.33;
+      } else if (raw.includes('click')) {
+        label.textContent = `${grinder.name} (Clicks)`;
+        slider.min = 1; slider.max = 45; slider.step = 1;
+      } else {
+        label.textContent = `${grinder ? grinder.name : 'Grinder'} Setting`;
+        slider.min = 1; slider.max = 90; slider.step = 1;
+      }
+
+      if (nums && nums.length > 0 && !raw.toLowerCase().includes('out of spec')) {
+        const mid = nums.length >= 2
+          ? (parseFloat(nums[0]) + parseFloat(nums[1])) / 2
+          : parseFloat(nums[0]);
+        slider.value = mid;
+        onLogSettingSlider(mid);
+      } else {
+        valSpan.textContent = raw || 'Out of Spec';
+        textInput.value = raw || '';
+      }
+    }
+
+    function onLogSettingSlider(val) {
+      const grinderId = document.getElementById('log-grinder').value || state.grinder;
+      const num = parseFloat(val);
+      let formatted = `${Math.round(num)}`;
+
+      if (grinderId === '1zpresso_k_ultra') {
+        formatted = `${num.toFixed(1)} rot`;
+      } else if (grinderId === 'fellow_ode_2') {
+        formatted = `${num.toFixed(1)}`;
+      } else {
+        const raw = GRINDERS.find(g => g.id === grinderId)?.map[document.getElementById('log-method').value] || '';
+        if (raw.includes('click')) formatted = `${Math.round(num)} clicks`;
+      }
+
+      document.getElementById('log-setting-val').textContent = formatted;
+      document.getElementById('log-setting').value = formatted;
+    }
+
+    function updateSensoryUI() {
+      const keys = ['acidity', 'body', 'sweetness', 'flavor', 'finish'];
+      let sum = 0;
+      keys.forEach(k => {
+        const val = parseFloat(document.getElementById(`score-${k}`).value);
+        sum += val;
+        document.getElementById(`val-${k}`).textContent = val.toFixed(1);
+        document.getElementById(`bar-${k}`).style.width = `${(val / 5) * 100}%`;
+      });
+      const avg = sum / keys.length;
+      document.getElementById('overall-score-display').textContent = `${avg.toFixed(1)} / 5.0`;
+    }
+
+    function clearLogForm() {
+      document.getElementById('log-bean').value = '';
+      document.getElementById('log-process').value = 'Washed';
+      document.getElementById('log-notes').value = '';
+      ['acidity', 'body', 'sweetness', 'flavor', 'finish'].forEach(k => {
+        document.getElementById(`score-${k}`).value = 3.5;
+      });
+      updateSensoryUI();
+      showToast('Form cleared');
+    }
+
+    async function submitBrewLog() {
+      const acidity = parseFloat(document.getElementById('score-acidity').value);
+      const body = parseFloat(document.getElementById('score-body').value);
+      const sweetness = parseFloat(document.getElementById('score-sweetness').value);
+      const flavor = parseFloat(document.getElementById('score-flavor').value);
+      const finish = parseFloat(document.getElementById('score-finish').value);
+
+      const methodSel = document.getElementById('log-method');
+      const grinderSel = document.getElementById('log-grinder');
+      const machineSel = document.getElementById('log-machine');
+
+      const entry = {
+        id: Date.now(),
+        timestamp: new Date().toISOString(),
+        brewMethod: methodSel.options[methodSel.selectedIndex]?.text.replace(/^[^\w]+/, '').trim() || '',
+        roastLevel: document.getElementById('log-roast').value,
+        beanName: document.getElementById('log-bean').value.trim() || 'Unnamed Coffee',
+        process: document.getElementById('log-process').value,
+        grinder: grinderSel.options[grinderSel.selectedIndex]?.text.replace(/^★\s*/, '').trim() || '',
+        machine: machineSel.options[machineSel.selectedIndex]?.text.replace(/^★\s*/, '').trim() || '',
+        grinderSetting: document.getElementById('log-setting').value.trim(),
+        micronTarget: document.getElementById('log-setting').value.trim(),
+        coffeeWeight: parseFloat(document.getElementById('log-coffee').value) || 0,
+        waterWeight: parseFloat(document.getElementById('log-water-slider').value) || 0,
+        waterTemp: `${document.getElementById('log-temp-slider').value} °C`,
+        brewTime: document.getElementById('log-time').value.trim(),
+        acidity,
+        body,
+        sweetness,
+        flavor,
+        finish,
+        overall: +((acidity + body + sweetness + flavor + finish) / 5).toFixed(2),
+        notes: document.getElementById('log-notes').value.trim()
+      };
+
+      // 1. Always save locally first
+      const logs = getLogs();
+      logs.unshift(entry);
+      saveLogs(logs);
+      renderLogHistory();
+
+      // 2. If Google Sheet webhook URL is set, POST to it
+      const webhookUrl = getWebhookUrl();
+      if (webhookUrl && webhookUrl.startsWith('http')) {
+        const btn = document.getElementById('submit-log-btn');
+        btn.disabled = true;
+        try {
+          await fetch(webhookUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              timestamp: entry.timestamp,
+              brewMethod: entry.brewMethod,
+              roastLevel: entry.roastLevel,
+              beanName: entry.beanName,
+              process: entry.process,
+              grinder: entry.grinder,
+              grinderSetting: entry.grinderSetting,
+              micronTarget: entry.micronTarget,
+              coffeeWeight: entry.coffeeWeight,
+              waterWeight: entry.waterWeight,
+              waterTemp: entry.waterTemp,
+              brewTime: entry.brewTime,
+              acidity: entry.acidity,
+              body: entry.body,
+              sweetness: entry.sweetness,
+              flavor: entry.flavor,
+              finish: entry.finish,
+              notes: entry.notes
+            })
+          });
+          showToast('Saved locally & synced to Google Sheet!');
+        } catch (err) {
+          showToast('Saved locally (Sheet sync failed—check URL)');
+        } finally {
+          btn.disabled = false;
+        }
+      } else {
+        showToast('Saved locally to Brew History!');
+      }
+    }
+
+    function deleteLog(id) {
+      const logs = getLogs().filter(l => l.id !== id);
+      saveLogs(logs);
+      renderLogHistory();
+      showToast('Entry removed');
+    }
+
+    function renderLogHistory() {
+      const logs = getLogs();
+      const container = document.getElementById('log-history-container');
+      const summary = document.getElementById('history-summary');
+
+      summary.textContent = `${logs.length} ${logs.length === 1 ? 'brew' : 'brews'} saved`;
+
+      if (logs.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full text-center py-10 px-4 bg-white dark:bg-espresso-900 rounded-2xl border border-dashed border-latte-300 dark:border-espresso-700 text-espresso-500 dark:text-latte-400 text-sm">
+            No brews logged yet. Dial in a cup on the Calculator tab and tap <strong>Log This Brew</strong>.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = logs.map(l => {
+        const d = new Date(l.timestamp);
+        const dateStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+        const ratio = l.coffeeWeight > 0 ? `1:${(l.waterWeight / l.coffeeWeight).toFixed(1)}` : '—';
+        return `
+          <div class="bg-white dark:bg-espresso-900 rounded-2xl p-4 border border-latte-200 dark:border-espresso-800 shadow-sm flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-[10px] font-mono text-espresso-500 dark:text-latte-400">${dateStr} • ${l.process}</p>
+                  <h4 class="font-bold text-sm text-espresso-900 dark:text-white truncate">${l.beanName}</h4>
+                </div>
+                <span class="flex-shrink-0 px-2 py-0.5 rounded-lg bg-crema-100 dark:bg-espresso-800 text-crema-800 dark:text-crema-300 font-mono text-xs font-extrabold">${l.overall.toFixed(1)}</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5 text-[10px] font-mono">
+                <span class="px-2 py-0.5 rounded-md bg-latte-100 dark:bg-espresso-800">${l.brewMethod}</span>
+                <span class="px-2 py-0.5 rounded-md bg-latte-100 dark:bg-espresso-800">${l.roastLevel}</span>
+                <span class="px-2 py-0.5 rounded-md bg-latte-100 dark:bg-espresso-800">${ratio}</span>
+                <span class="px-2 py-0.5 rounded-md bg-crema-50 dark:bg-espresso-950 text-crema-700 dark:text-crema-400 border border-crema-200 dark:border-espresso-700">${l.grinderSetting}</span>
+              </div>
+              <div class="grid grid-cols-5 gap-1 pt-1 text-center text-[10px]">
+                <div class="p-1 rounded bg-latte-50 dark:bg-espresso-950"><div class="opacity-60">Acd</div><div class="font-mono font-bold">${l.acidity}</div></div>
+                <div class="p-1 rounded bg-latte-50 dark:bg-espresso-950"><div class="opacity-60">Bod</div><div class="font-mono font-bold">${l.body}</div></div>
+                <div class="p-1 rounded bg-latte-50 dark:bg-espresso-950"><div class="opacity-60">Swt</div><div class="font-mono font-bold">${l.sweetness}</div></div>
+                <div class="p-1 rounded bg-latte-50 dark:bg-espresso-950"><div class="opacity-60">Flv</div><div class="font-mono font-bold">${l.flavor}</div></div>
+                <div class="p-1 rounded bg-latte-50 dark:bg-espresso-950"><div class="opacity-60">Fin</div><div class="font-mono font-bold">${l.finish}</div></div>
+              </div>
+              ${l.notes ? `<p class="text-xs text-espresso-600 dark:text-latte-300 italic leading-relaxed">"${l.notes}"</p>` : ''}
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-latte-100 dark:border-espresso-800 text-[10px] text-espresso-500 dark:text-latte-400">
+              <span class="truncate">${l.grinder} • ${l.coffeeWeight}g/${l.waterWeight}g</span>
+              <button onclick="deleteLog(${l.id})" class="text-red-500 hover:text-red-700 font-semibold flex items-center gap-1 flex-shrink-0">
+                <i data-lucide="trash-2" class="w-3 h-3"></i> Delete
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function exportCSV() {
+      const logs = getLogs();
+      if (logs.length === 0) {
+        showToast('No logs to export yet!');
+        return;
+      }
+      const headers = ['Timestamp','Brew Method','Roast Level','Bean Name','Process','Grinder','Grinder Setting','Micron Target','Coffee (g)','Water (g)','Water Temp','Target Time','Acidity','Body','Sweetness','Flavor/Aroma','Finish','Overall','Notes'];
+      const rows = logs.map(l => [
+        l.timestamp, l.brewMethod, l.roastLevel, `"${(l.beanName || '').replace(/"/g, '""')}"`, l.process,
+        l.grinder, l.grinderSetting, l.micronTarget, l.coffeeWeight, l.waterWeight, l.waterTemp, l.brewTime,
+        l.acidity, l.body, l.sweetness, l.flavor, l.finish, l.overall, `"${(l.notes || '').replace(/"/g, '""')}"`
+      ].join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `coffee_brew_log_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV exported!');
+    }
+
+    // =========================================================
+    // EQUIPMENT LOCKER MODAL
+    // =========================================================
+    function openLockerModal() {
+      const saved = getEquipment();
+      document.getElementById('eq-manual').value = saved.manual;
+      document.getElementById('eq-auto').value = saved.auto;
+      document.getElementById('eq-drip').value = saved.drip;
+      document.getElementById('eq-espresso').value = saved.espresso;
+      document.getElementById('eq-aeropress').value = saved.aeropress;
+      document.getElementById('eq-pourover').value = saved.pourover;
+      document.getElementById('eq-frenchpress').value = saved.frenchpress;
+      document.getElementById('eq-glass').value = saved.glass;
+      const modal = document.getElementById('locker-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLockerModal() {
+      const modal = document.getElementById('locker-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveEquipment() {
+      const eq = {
+        manual: document.getElementById('eq-manual').value.trim(),
+        auto: document.getElementById('eq-auto').value.trim(),
+        drip: document.getElementById('eq-drip').value.trim(),
+        espresso: document.getElementById('eq-espresso').value.trim(),
+        aeropress: document.getElementById('eq-aeropress').value.trim(),
+        pourover: document.getElementById('eq-pourover').value.trim(),
+        frenchpress: document.getElementById('eq-frenchpress').value.trim(),
+        glass: document.getElementById('eq-glass').value.trim()
+      };
+      localStorage.setItem('coffeeEquipment', JSON.stringify(eq));
+      renderMachines();
+      closeLockerModal();
+      showToast('Equipment saved!');
+    }
+
+    // =========================================================
+    // INITIALIZE
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderBrewMethods();
+      renderGrinders();
+      renderMachines();
+      syncControls();
+      updateUI();
+      syncFormFromCalculator();
+      updateSensoryUI();
+      updateLogBadge();
+      document.getElementById('webhook-url').value = getWebhookUrl();
+      updateSyncBadge();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
